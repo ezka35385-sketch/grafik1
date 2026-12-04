@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grafik</title>
+<style>
+:root{
+  --bg1:#141225;--bg2:#1b1430;--card:#211b38;--card2:#241d40;
+  --fg:#f1eefc;--sub:#9b93c4;--inp:#2b2347;
+  --accent1:#7c6bff;--accent2:#ff7ab8;
+  --btn-grad:linear-gradient(135deg,#7c6bff,#ff7ab8);
+  --on:#4cd694;--off:#ff5c7a;--maybe:#ffb84d;
+  --nav:#1a1530;--navfg:#8c84b8;
+}
+:root[data-theme=light]{
+  --bg1:#eef0ff;--bg2:#f8f2ff;--card:#ffffff;--card2:#f3f0ff;
+  --fg:#241c3a;--sub:#756ba0;--inp:#ece7fb;
+  --accent1:#6a4bff;--accent2:#ff5fa6;
+  --btn-grad:linear-gradient(135deg,#6a4bff,#ff5fa6);
+  --on:#1f9d62;--off:#e0314b;--maybe:#d98a00;
+  --nav:#ffffff;--navfg:#8c84b8;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:linear-gradient(160deg,var(--bg1),var(--bg2));display:flex;flex-direction:column}
+.hidden{display:none!important}
+#app{flex:1;display:flex;flex-direction:column;padding:34px 16px 0;min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+h1{margin:0;font-size:25px;font-weight:800;letter-spacing:.3px;
+  background:var(--btn-grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ib{background:var(--card);border:0;color:var(--fg);font-size:20px;padding:8px 11px;border-radius:12px}
+
+.tabs{display:flex;gap:8px;margin:16px 0 14px;background:var(--card);border-radius:14px;padding:4px}
+.tab{flex:1;text-align:center;padding:10px 6px;border-radius:11px;font-weight:700;font-size:14px;color:var(--sub)}
+.tab.active{background:var(--btn-grad);color:#fff}
+
+.daybtns{display:flex;gap:10px;margin-bottom:14px}
+.daybtn{flex:1;padding:15px 8px;border:0;border-radius:14px;font-size:15px;font-weight:700;
+  background:var(--card);color:var(--fg)}
+.daybtn.active{background:var(--btn-grad);color:#fff;box-shadow:0 6px 18px -6px var(--accent1)}
+.daybtn:active{opacity:.85}
+
+#card{flex:1;background:var(--card);border-radius:20px;padding:22px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;margin-bottom:16px;
+  box-shadow:0 10px 30px -14px rgba(0,0,0,.4)}
+.status{font-size:27px;font-weight:800;white-space:pre-line;margin-bottom:6px}
+.dayblock{align-self:stretch;text-align:left;margin-top:10px}
+.dayblock h3{margin:0 0 8px;font-size:13px;color:var(--sub);text-transform:uppercase;letter-spacing:.5px}
+.row{font-size:19px;font-weight:700;margin:5px 0;display:flex;align-items:center}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:10px;flex-shrink:0}
+.upd{margin-top:16px;font-size:12px;color:var(--sub)}
+.on{color:var(--on)}.off{color:var(--off)}.maybe{color:var(--maybe)}.sub{color:var(--sub)}
+
+.panel{flex:1;background:var(--card);border-radius:20px;padding:22px}
+label{display:block;font-size:13px;color:var(--sub);margin:14px 0 6px;font-weight:600}
+input{width:100%;padding:14px;border:0;border-radius:12px;background:var(--inp);color:var(--fg);font-size:16px}
+input:disabled{opacity:.4}
+.hint{font-size:12px;color:var(--sub);margin-top:8px;line-height:1.4;white-space:pre-wrap;word-break:break-word}
+.sug{max-height:210px;overflow:auto;margin-top:6px;border-radius:12px;background:var(--inp)}
+.sug:empty{display:none}
+.sug .it{padding:13px 14px;border-bottom:1px solid rgba(128,128,128,.15);font-size:15px}
+.sug .it:active{background:var(--accent1);color:#fff}
+.sug .hint{padding:10px 14px;margin:0}
+.big{padding:17px;border:0;border-radius:16px;background:var(--btn-grad);color:#fff;font-size:17px;
+  font-weight:800;width:100%;box-shadow:0 8px 22px -8px var(--accent1)}
+.big:disabled{opacity:.35;box-shadow:none}
+.big:active{opacity:.85}
+
+.alarmwrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;background:var(--card);border-radius:20px;padding:30px 22px;margin-bottom:16px}
+.alarmwrap .ico{font-size:58px;margin-bottom:10px}
+.alarmwrap h2{margin:0 0 8px;font-size:22px}
+.alarmwrap p{color:var(--sub);font-size:14px;line-height:1.5;margin:0 0 22px}
+
+nav{position:sticky;bottom:0;display:flex;background:var(--nav);border-radius:18px 18px 0 0;
+  padding:10px 6px calc(10px + env(safe-area-inset-bottom,0px));margin:0 -16px;box-shadow:0 -6px 20px -10px rgba(0,0,0,.3)}
+nav button{flex:1;background:none;border:0;color:var(--navfg);font-size:12px;font-weight:700;
+  display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px}
+nav button .ni{font-size:21px}
+nav button.active{color:var(--accent1)}
+</style></head><body>
+
+<div id="app">
+
+  <div id="screen-setup" class="hidden" style="flex:1;display:flex;flex-direction:column">
+    <header><h1>Grafik</h1><button class="ib" id="theme2">&#9680;</button></header>
+    <div class="panel" style="margin-top:14px">
+      <div style="font-size:18px;font-weight:700">Твой адрес</div>
+      <div class="hint">Выбери из подсказок, как на сайте ДТЕК. Делается один раз, дальше адрес нигде не показывается.</div>
+      <label>Населённый пункт</label>
+      <input id="city" placeholder="начни вводить, например Піщ" autocomplete="off">
+      <div class="sug" id="sCity"></div>
+      <label>Улица</label>
+      <input id="street" placeholder="сначала выбери населённый пункт" autocomplete="off" disabled>
+      <div class="sug" id="sStreet"></div>
+      <label>Номер дома</label>
+      <input id="house" placeholder="сначала выбери улицу" autocomplete="off" disabled>
+      <div class="sug" id="sHouse"></div>
+    </div>
+    <button class="big" id="save" style="margin-top:14px" disabled>Сохранить</button>
+  </div>
+
+  <div id="screen-grafic" class="hidden" style="flex:1;display:flex;flex-direction:column">
+    <header><h1>Grafik</h1><span><button class="ib" id="gear">&#9881;</button> <button class="ib" id="theme">&#9680;</button></span></header>
+    <div class="tabs"><div class="tab active">График</div></div>
+    <div class="daybtns">
+      <button class="daybtn active" id="btnToday">Сегодня</button>
+      <button class="daybtn" id="btnTomorrow">Завтра</button>
+    </div>
+    <div id="card"><div class="sub">Нажми «Сегодня», чтобы узнать график</div></div>
+  </div>
+
+  <div id="screen-alarm" class="hidden" style="flex:1;display:flex;flex-direction:column">
+    <header><h1>Grafik</h1><button class="ib" id="theme3">&#9680;</button></header>
+    <div class="tabs"><div class="tab active">Тревога</div></div>
+    <div class="alarmwrap">
+      <div class="ico">&#128680;</div>
+      <h2>Карта тревог и дронов</h2>
+      <p>Откроется карта воздушных тревог сайта neptun.in.ua — тревоги, угрозы БПЛА и ракетная опасность по регионам.</p>
+      <button class="big" id="openAlarm">Открыть карту</button>
+    </div>
+  </div>
+
+  <nav>
+    <button class="active" data-tab="grafic"><span class="ni">&#128161;</span>График</button>
+    <button data-tab="alarm"><span class="ni">&#128680;</span>Тревога</button>
+  </nav>
+</div>
+
+<script>
+const $=id=>document.getElementById(id), root=document.documentElement;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+root.dataset.theme=store.get('theme')||'dark';
+function toggleTheme(){root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';store.set('theme',root.dataset.theme)}
+['theme','theme2','theme3'].forEach(id=>{const b=$(id);if(b)b.onclick=toggleTheme});
+function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+
+/* ---------- связь с Android ---------- */
+let pending={},seq=0;
+function onNative(id,payload){const cb=pending[id];delete pending[id];cb&&cb(JSON.parse(payload))}
+function nativeCall(method,pairs){return new Promise(r=>{const id=++seq;pending[id]=r;Android.request(id,method,JSON.stringify(pairs))})}
+async function api(method,pairs){
+  const r=await nativeCall(method,pairs||[]);
+  if(!r.ok)throw new Error(r.error);
+  try{return JSON.parse(r.data)}catch(e){throw new Error('Сайт ответил не так, как ожидалось: '+r.data.slice(0,200))}
+}
+function nowStr(){const d=new Date(),p=n=>String(n).padStart(2,'0');return p(d.getDate())+'.'+p(d.getMonth()+1)+'.'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes())}
+function toList(x){
+  if(x==null)return[];
+  if(Array.isArray(x))return x.map(v=>typeof v==='string'?v:(v&&(v.name||v.value||v.label||v.title))||'').filter(Boolean);
+  if(typeof x==='object'){const vs=Object.values(x);return vs.length&&vs.every(v=>typeof v==='string')?vs:Object.keys(x)}
+  if(typeof x==='string')return[x];return[]
+}
+
+/* ---------- навигация по вкладкам ---------- */
+function showScreen(name){
+  ['setup','grafic','alarm'].forEach(n=>$('screen-'+n).classList.toggle('hidden',n!==name));
+  if(name!=='setup'){
+    document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));
+  }
+}
+function hasAddr(){return store.get('city')&&store.get('street')&&store.get('house')}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showScreen(b.dataset.tab));
+$('gear').onclick=()=>{resetAll();showScreen('setup')};
+$('openAlarm').onclick=()=>{try{Android.openAlerts()}catch(e){}};
+window.onBack=()=>{
+  if(!$('screen-setup').classList.contains('hidden')&&hasAddr()){showScreen('grafic');return true}
+  if(!$('screen-alarm').classList.contains('hidden')){showScreen('grafic');return true}
+  return false;
+};
+showScreen(hasAddr()?'grafic':'setup');
+
+/* ---------- выбор адреса ---------- */
+const sel={city:'',street:'',house:''};
+let cities=null,streets=[],houses=[],ct=null,allStreets=null;
+
+function msg(box,t){box.innerHTML='<div class="hint">'+esc(t)+'</div>'}
+function showSug(box,items,onPick){
+  box.innerHTML='';
+  items.slice(0,60).forEach(t=>{const d=document.createElement('div');d.className='it';d.textContent=t;
+    d.onclick=()=>{box.innerHTML='';onPick(t)};box.appendChild(d)});
+}
+function updSave(){$('save').disabled=!(sel.city&&sel.street&&sel.house)}
+function resetStreet(){sel.street='';streets=[];$('street').value='';$('street').disabled=true;$('street').placeholder='сначала выбери населённый пункт';$('sStreet').innerHTML='';resetHouse()}
+function resetHouse(){sel.house='';houses=[];$('house').value='';$('house').disabled=true;$('house').placeholder='сначала выбери улицу';$('sHouse').innerHTML='';updSave()}
+function resetAll(){sel.city='';$('city').value='';$('sCity').innerHTML='';resetStreet()}
+
+async function loadCities(){
+  try{
+    const d=await api('getStreets',[]);
+    const st=d.streets||d.data;
+    if(st&&typeof st==='object'&&!Array.isArray(st)){allStreets=st;return Object.keys(st)}
+  }catch(e){}
+  return [];
+}
+async function guessCities(q){
+  const name=q.charAt(0).toUpperCase()+q.slice(1);
+  const cand=[...new Set([q,'с. '+name,'м. '+name,'смт '+name,'смт. '+name,'с-ще '+name,'селище '+name,name])];
+  const res=await Promise.allSettled(cand.map(c=>api('getStreets',[['city',c]])));
+  return cand.filter((c,i)=>res[i].status==='fulfilled'&&toList(res[i].value.streets||res[i].value.data).length>0);
+}
+async function findCities(q){
+  msg($('sCity'),'Ищу…');
+  try{
+    if(cities===null)cities=await loadCities();
+    let list;
+    if(cities.length){const ql=q.toLowerCase();list=cities.filter(c=>c.toLowerCase().includes(ql))}
+    else list=await guessCities(q);
+    if(!list.length){msg($('sCity'),'Ничего не найдено. Попробуй написать начало названия по-другому.');return}
+    showSug($('sCity'),list,pickCity);
+  }catch(e){msg($('sCity'),'Ошибка: '+e.message)}
+}
+$('city').oninput=()=>{
+  sel.city='';resetStreet();clearTimeout(ct);
+  const q=$('city').value.trim();
+  if(q.length<2){$('sCity').innerHTML='';return}
+  ct=setTimeout(()=>findCities(q),450);
+};
+async function pickCity(c){
+  sel.city=c;$('city').value=c;resetStreet();
+  msg($('sStreet'),'Загружаю улицы…');
+  try{
+    let st;
+    if(allStreets&&allStreets[c]){st=allStreets[c]}
+    else{const d=await api('getStreets',[['city',c]]);const raw=d.streets||d.data;st=raw&&raw[c]!==undefined?raw[c]:raw}
+    streets=toList(st);
+    if(!streets.length){msg($('sStreet'),'Улицы не найдены.');return}
+    $('street').disabled=false;$('street').placeholder='начни вводить улицу';
+    showStreets();
+  }catch(e){msg($('sStreet'),'Ошибка: '+e.message)}
+}
+function showStreets(){
+  const q=$('street').value.trim().toLowerCase();
+  const l=streets.filter(s=>s.toLowerCase().includes(q));
+  if(!l.length){msg($('sStreet'),'Такой улицы нет в списке сайта');return}
+  showSug($('sStreet'),l,pickStreet);
+}
+$('street').oninput=()=>{sel.street='';resetHouse();showStreets()};
+async function pickStreet(s){
+  sel.street=s;$('street').value=s;resetHouse();
+  msg($('sHouse'),'Загружаю дома…');
+  try{
+    const d=await api('getHomeNum',[['city',sel.city],['street',s],['updateFact',nowStr()]]);
+    houses=Object.keys(d.data||{}).sort((a,b)=>a.localeCompare(b,'ru',{numeric:true}));
+    if(!houses.length){msg($('sHouse'),'Дома не найдены.');return}
+    $('house').disabled=false;$('house').placeholder='начни вводить номер дома';
+    showHouses();
+  }catch(e){msg($('sHouse'),'Ошибка: '+e.message)}
+}
+function showHouses(){
+  const q=$('house').value.trim().toLowerCase();
+  const l=houses.filter(h=>h.toLowerCase().startsWith(q)||h.toLowerCase().includes(q));
+  if(!l.length){msg($('sHouse'),'Такого дома нет в списке сайта');return}
+  showSug($('sHouse'),l,h=>{sel.house=h;$('house').value=h;updSave()});
+}
+$('house').oninput=()=>{sel.house='';updSave();showHouses()};
+$('save').onclick=()=>{
+  store.set('city',sel.city);store.set('street',sel.street);store.set('house',sel.house);showScreen('grafic')
+};
+
+/* ---------- график: сегодня / завтра ---------- */
+const card=$('card');
+function fmt(i){const m=i*30;return m>=1440?'24:00':String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+function slotsOf(h){const s=new Array(48).fill(0);
+  const m={yes:[0,0],no:[1,1],first:[1,0],second:[0,1],maybe:[2,2],mfirst:[2,0],msecond:[0,2]};
+  for(const k in h){const i=(parseInt(k)-1)*2;if(!(i>=0&&i<48))continue;const p=m[h[k]]||[0,0];s[i]=p[0];s[i+1]=p[1]}return s}
+function intervals(s){const r=[];let i=0;while(i<48){if(s[i]===0){i++;continue}let j=i;while(j<48&&s[j]===s[i])j++;r.push([i,j,s[i]]);i=j}return r}
+
+function getDays(data,house){
+  const dd=data.data||{};
+  const hs=dd[house];
+  if(!hs)throw new Error('Для этого адреса сайт не вернул данных. Открой настройки (⚙) и выбери адрес заново.');
+  const g=(hs.sub_type_reason||[])[0];
+  const fact=(data.fact&&data.fact.data)||{};
+  let keys=Object.keys(fact).sort((a,b)=>a-b);
+  const tk=String((data.fact&&data.fact.today)||'');
+  if(keys.includes(tk))keys=keys.slice(keys.indexOf(tk));
+  const days=[];
+  keys.slice(0,2).forEach((k,n)=>{
+    let grp=g?fact[k][g]:null;
+    if(!grp){const v=Object.values(fact[k]||{});grp=v[0]}
+    if(!grp)return;
+    const sl=slotsOf(grp);days.push({name:n===0?'Сегодня':'Завтра',iv:intervals(sl),sl});
+  });
+  return days;
+}
+
+function renderToday(days){
+  if(!days.length){card.innerHTML='<div class="sub">Данных о графике нет</div>';return}
+  const d=days[0],sl=d.sl;
+  const now=new Date(),idx=now.getHours()*2+(now.getMinutes()>=30?1:0),cur=sl[idx];
+  let status,color;
+  if(cur===0){let nx=-1;for(let i=idx;i<48;i++)if(sl[i]!==0){nx=i;break}
+    status='Свет есть'+(nx>=0?'\nдо '+fmt(nx):'\nдо конца суток');color='on'}
+  else{let end=48;for(let i=idx;i<48;i++)if(sl[i]===0){end=i;break}
+    status=(cur===1?'Света нет':'Возможно нет света')+'\nдо '+fmt(end);color=cur===1?'off':'maybe'}
+  let h='<div class="status '+color+'">'+esc(status)+'</div>';
+  h+='<div class="dayblock"><h3>Сегодня</h3>';
+  if(!d.iv.length)h+='<div class="row on">Отключений нет</div>';
+  d.iv.forEach(([a,b,k])=>{const c=k===1?'off':'maybe';
+    h+='<div class="row"><span class="dot" style="background:var(--'+c+')"></span>'+fmt(a)+' – '+fmt(b)+(k===1?'':' (возможно)')+'</div>'});
+  h+='</div>';
+  const t=new Date();h+='<div class="upd">обновлено '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')+'</div>';
+  card.innerHTML=h;
+}
+
+function renderTomorrow(days){
+  if(days.length<2){card.innerHTML='<div class="sub">График на завтра пока не опубликован сайтом.<br>Попробуй проверить позже вечером.</div>';return}
+  const d=days[1];
+  let h='<div class="dayblock" style="margin-top:0"><h3>Завтра</h3>';
+  if(!d.iv.length)h+='<div class="row on">Отключений нет</div>';
+  d.iv.forEach(([a,b,k])=>{const c=k===1?'off':'maybe';
+    h+='<div class="row"><span class="dot" style="background:var(--'+c+')"></span>'+fmt(a)+' – '+fmt(b)+(k===1?'':' (возможно)')+'</div>'});
+  h+='</div>';
+  const t=new Date();h+='<div class="upd">обновлено '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')+'</div>';
+  card.innerHTML=h;
+}
+
+async function loadDay(which){
+  document.querySelectorAll('.daybtn').forEach(b=>b.classList.remove('active'));
+  $(which==='today'?'btnToday':'btnTomorrow').classList.add('active');
+  card.innerHTML='<div class="sub">Загружаю…</div>';
+  try{
+    const d=await api('getHomeNum',[['city',store.get('city')],['street',store.get('street')],['updateFact',nowStr()]]);
+    const days=getDays(d,store.get('house'));
+    which==='today'?renderToday(days):renderTomorrow(days);
+  }catch(e){
+    card.innerHTML='<div class="off" style="white-space:pre-wrap;font-size:13px;word-break:break-word">Не удалось получить график.\n'+esc(e.message)+'</div>';
+  }
+}
+$('btnToday').onclick=()=>loadDay('today');
+$('btnTomorrow').onclick=()=>loadDay('tomorrow');
+</script></body></html>
