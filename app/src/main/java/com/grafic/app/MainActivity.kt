@@ -3,6 +3,7 @@ package com.grafic.app
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.job.JobInfo
 import android.app.job.JobScheduler
 import android.content.ComponentName
@@ -17,6 +18,7 @@ import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -30,11 +32,25 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val sp = getSharedPreferences("grafik", MODE_PRIVATE)
+        val oldHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { t, e ->
+            try {
+                val sw = java.io.StringWriter()
+                e.printStackTrace(java.io.PrintWriter(sw))
+                sp.edit().putString("crash", sw.toString().take(2500)).commit()
+            } catch (_: Throwable) { }
+            oldHandler?.uncaughtException(t, e)
+        }
         web = WebView(this)
         web.setBackgroundColor(Color.parseColor("#12141c"))
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.webViewClient = object : WebViewClient() {
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                runOnUiThread { recreate() }
+                return true
+            }
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
                 if (r.url.scheme == "http" || r.url.scheme == "https") {
                     startActivity(Intent(Intent.ACTION_VIEW, r.url)); return true
@@ -47,19 +63,32 @@ class MainActivity : Activity() {
         goImmersive()
         web.loadUrl("file:///android_asset/index.html")
 
-        val js = getSystemService(JobScheduler::class.java)
-        if (js.getPendingJob(1) == null) {
-            js.schedule(
-                JobInfo.Builder(1, ComponentName(this, ScheduleJobService::class.java))
-                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                    .setPeriodic(15 * 60 * 1000L)
-                    .setPersisted(true)
-                    .build()
-            )
+        sp.getString("crash", null)?.let { text ->
+            sp.edit().remove("crash").commit()
+            AlertDialog.Builder(this).setTitle("Прошлый сбой").setMessage(text)
+                .setPositiveButton("OK", null).show()
         }
+
+        web.postDelayed({
+            try {
+                val js = getSystemService(JobScheduler::class.java)
+                if (js.getPendingJob(1) == null) {
+                    js.schedule(
+                        JobInfo.Builder(1, ComponentName(this, ScheduleJobService::class.java))
+                            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                            .setPeriodic(15 * 60 * 1000L)
+                            .build()
+                    )
+                }
+            } catch (_: Exception) { }
+        }, 3000)
     }
 
     private fun goImmersive() {
+        try { doImmersive() } catch (_: Exception) { }
+    }
+
+    private fun doImmersive() {
         if (Build.VERSION.SDK_INT >= 28) {
             val lp = window.attributes
             lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
@@ -136,7 +165,9 @@ class MainActivity : Activity() {
         fun askNotify() {
             if (Build.VERSION.SDK_INT >= 33 &&
                 checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-            ) runOnUiThread { requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1) }
+            ) runOnUiThread {
+                try { requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1) } catch (_: Exception) { }
+            }
         }
     }
 }

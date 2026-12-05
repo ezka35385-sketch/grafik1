@@ -21,7 +21,7 @@ object DtekApi {
 
     @Volatile private var token: String? = null
 
-    init { CookieHandler.setDefault(CookieManager()) }
+    init { try { CookieHandler.setDefault(CookieManager()) } catch (_: Exception) { } }
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
