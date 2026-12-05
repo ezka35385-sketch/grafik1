@@ -78,7 +78,21 @@ nav button{flex:1;background:none;border:0;color:var(--navfg);font-size:12px;fon
   display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px}
 nav button .ni{font-size:21px}
 nav button.active{color:var(--accent1)}
+
+#splash{position:fixed;inset:0;z-index:9999;background:#12141c;display:flex;align-items:center;justify-content:center;
+  animation:splashOut .7s ease 2.0s forwards}
+#splash img{width:150px;height:150px;border-radius:32px;opacity:0;transform:scale(.82);
+  animation:iconAnim 2.6s ease-in-out forwards}
+@keyframes iconAnim{
+  0%{opacity:0;transform:scale(.82);filter:drop-shadow(0 0 0 rgba(255,200,80,0))}
+  40%{opacity:1;transform:scale(1);filter:drop-shadow(0 0 30px rgba(255,200,80,.55))}
+  65%{opacity:1;transform:scale(1.03);filter:drop-shadow(0 0 40px rgba(255,200,80,.7))}
+  100%{opacity:0;transform:scale(1.08);filter:drop-shadow(0 0 10px rgba(255,200,80,0))}
+}
+@keyframes splashOut{to{opacity:0;visibility:hidden}}
 </style></head><body>
+<div id="splash"><img src="icon.png" alt=""></div>
+
 
 <div id="app">
 
@@ -113,11 +127,9 @@ nav button.active{color:var(--accent1)}
   <div id="screen-alarm" class="hidden" style="flex:1;display:flex;flex-direction:column">
     <header><h1>Grafik</h1><button class="ib" id="theme3">&#9680;</button></header>
     <div class="tabs"><div class="tab active">Тревога</div></div>
-    <div class="alarmwrap">
-      <div class="ico">&#128680;</div>
-      <h2>Карта тревог и дронов</h2>
-      <p>Откроется карта воздушных тревог сайта neptun.in.ua — тревоги, угрозы БПЛА и ракетная опасность по регионам.</p>
-      <button class="big" id="openAlarm">Открыть карту</button>
+    <div style="flex:1;display:flex;flex-direction:column;min-height:62vh;margin-bottom:12px">
+      <iframe id="alarmFrame" style="flex:1;width:100%;border:0;border-radius:16px;background:var(--card)" allow="geolocation"></iframe>
+      <button id="openAlarm" class="daybtn" style="flex:none;margin-top:8px;font-size:13px;padding:10px">Не загружается? Открыть отдельно</button>
     </div>
   </div>
 
@@ -128,6 +140,7 @@ nav button.active{color:var(--accent1)}
 </div>
 
 <script>
+setTimeout(()=>{const s=document.getElementById('splash');if(s)s.remove()},2900);
 const $=id=>document.getElementById(id), root=document.documentElement;
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 root.dataset.theme=store.get('theme')||'dark';
@@ -155,6 +168,7 @@ function toList(x){
 /* ---------- навигация по вкладкам ---------- */
 function showScreen(name){
   ['setup','grafic','alarm'].forEach(n=>$('screen-'+n).classList.toggle('hidden',n!==name));
+  if(name==='alarm'){const f=$('alarmFrame');if(!f.dataset.loaded){f.src='https://neptun.in.ua/';f.dataset.loaded='1'}}
   if(name!=='setup'){
     document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));
   }
