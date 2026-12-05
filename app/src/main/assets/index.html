@@ -196,8 +196,6 @@ window.onBack=()=>{
   return false;
 };
 function syncAddr(){try{Android.saveAddress(store.get('city'),store.get('street'),store.get('house'));Android.askNotify()}catch(e){}}
-showScreen(hasAddr()?'grafic':'setup');
-if(hasAddr())syncAddr();
 
 /* ---------- выбор адреса ---------- */
 const sel={city:'',street:'',house:''};
@@ -448,4 +446,6 @@ function tapAt(x,y){let best=null,bd=26;for(const t of MP.th){const[la,lo]=pred(
     +'<br>Достоверность: '+cl+' · источников: '+(best.sourceCount||'—')+' · '+min+' мин назад'+(best.areaOnly?'<br><i>Точное место неизвестно — показан центр области</i>':'')+(best.explanationShort?'<br>'+esc(best.explanationShort):'');
   el.classList.remove('hidden')}
 window.addEventListener('resize',()=>{if(MP.ok){fitMap();draw()}});
+showScreen(hasAddr()?'grafic':'setup');
+if(hasAddr())syncAddr();
 </script></body></html>
