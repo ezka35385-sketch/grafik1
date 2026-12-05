@@ -1,25 +1,27 @@
 package com.grafic.app
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.job.JobInfo
+import android.app.job.JobScheduler
+import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
-import android.os.Bundle
+import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
-import org.json.JSONArray
+import android.webkit.WebViewClient
 import org.json.JSONObject
-import java.io.IOException
-import java.net.CookieHandler
-import java.net.CookieManager
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLEncoder
+import java.io.File
 
 class MainActivity : Activity() {
 
@@ -28,22 +30,39 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        CookieHandler.setDefault(CookieManager())
         web = WebView(this)
         web.setBackgroundColor(Color.parseColor("#12141c"))
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
+                if (r.url.scheme == "http" || r.url.scheme == "https") {
+                    startActivity(Intent(Intent.ACTION_VIEW, r.url)); return true
+                }
+                return false
+            }
+        }
         web.addJavascriptInterface(Bridge(), "Android")
         setContentView(web)
         goImmersive()
         web.loadUrl("file:///android_asset/index.html")
+
+        val js = getSystemService(JobScheduler::class.java)
+        if (js.getPendingJob(1) == null) {
+            js.schedule(
+                JobInfo.Builder(1, ComponentName(this, ScheduleJobService::class.java))
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                    .setPeriodic(15 * 60 * 1000L)
+                    .setPersisted(true)
+                    .build()
+            )
+        }
     }
 
     private fun goImmersive() {
         if (Build.VERSION.SDK_INT >= 28) {
             val lp = window.attributes
-            lp.layoutInDisplayCutoutMode =
-                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             window.attributes = lp
         }
         if (Build.VERSION.SDK_INT >= 30) {
@@ -54,8 +73,7 @@ class MainActivity : Activity() {
         } else {
             @Suppress("DEPRECATION")
             window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                or View.SYSTEM_UI_FLAG_FULLSCREEN
-                or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION)
+                or View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION)
         }
     }
 
@@ -64,7 +82,6 @@ class MainActivity : Activity() {
         if (hasFocus) goImmersive()
     }
 
-
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         web.evaluateJavascript("(window.onBack&&window.onBack())?'1':'0'") { r ->
@@ -72,87 +89,54 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun reply(id: Int, block: () -> String) {
+        Thread {
+            val out = JSONObject()
+            try { out.put("ok", true); out.put("data", block()) }
+            catch (e: Exception) { out.put("ok", false); out.put("error", e.message ?: e.toString()) }
+            val js = "onNative($id, ${JSONObject.quote(out.toString())})"
+            runOnUiThread { web.evaluateJavascript(js, null) }
+        }.start()
+    }
+
     inner class Bridge {
+        /** Запрос к сайту ДТЕК (график, адреса). */
         @JavascriptInterface
-        fun openAlerts() {
-            runOnUiThread {
-                startActivity(Intent(this@MainActivity, AlertActivity::class.java))
-            }
+        fun request(id: Int, method: String, fieldsJson: String) =
+            reply(id) { DtekApi.post(method, fieldsJson) }
+
+        /** Чтение открытого API NEPTUN (только neptun.in.ua). Карты областей кешируются на 7 дней. */
+        @JavascriptInterface
+        fun get(id: Int, url: String) = reply(id) {
+            if (!url.startsWith("https://neptun.in.ua/")) throw RuntimeException("Адрес не разрешён")
+            if (url.endsWith(".geojson")) {
+                val f = File(cacheDir, "geo_" + url.hashCode())
+                if (f.exists() && System.currentTimeMillis() - f.lastModified() < 7L * 86400000) f.readText()
+                else DtekApi.httpGet(url).also { f.writeText(it) }
+            } else DtekApi.httpGet(url)
         }
 
+        /** Запоминает адрес для фоновой проверки графика. */
         @JavascriptInterface
-        fun request(id: Int, method: String, fieldsJson: String) {
-            Thread {
-                val out = JSONObject()
+        fun saveAddress(city: String, street: String, house: String) {
+            val sp = getSharedPreferences("grafik", MODE_PRIVATE)
+            val same = sp.getString("city", "") == city && sp.getString("street", "") == street &&
+                sp.getString("house", "") == house
+            sp.edit().putString("city", city).putString("street", street).putString("house", house).apply()
+            if (!same || sp.getString("sig", null) == null) Thread {
                 try {
-                    out.put("ok", true)
-                    out.put("data", post(method, fieldsJson))
-                } catch (e: Exception) {
-                    out.put("ok", false)
-                    out.put("error", e.message ?: e.toString())
-                }
-                val js = "onNative($id, ${JSONObject.quote(out.toString())})"
-                runOnUiThread { web.evaluateJavascript(js, null) }
+                    DtekApi.scheduleSignature(city, street, house)?.let {
+                        sp.edit().putString("sig", it).apply()
+                    }
+                } catch (_: Exception) { }
             }.start()
         }
-    }
 
-    private val ua = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 " +
-        "(KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36"
-    private val base = "https://www.dtek-oem.com.ua"
-
-    @Volatile
-    private var token: String? = null
-
-    private fun e(s: String) = URLEncoder.encode(s, "UTF-8")
-
-    private fun fetchToken(): String {
-        val c = URL("$base/ua/shutdowns").openConnection() as HttpURLConnection
-        c.setRequestProperty("User-Agent", ua)
-        c.setRequestProperty("Accept-Language", "uk,ru;q=0.8")
-        c.connectTimeout = 25000
-        c.readTimeout = 25000
-        val html = c.inputStream.bufferedReader().readText()
-        val m = Regex("name=\"csrf-token\"\\s+content=\"([^\"]+)\"").find(html)
-            ?: throw RuntimeException("Сайт не отдал токен (возможно, включена защита от ботов).")
-        return m.groupValues[1]
-    }
-
-    private fun doPost(body: String, t: String): String {
-        val c = URL("$base/ua/ajax").openConnection() as HttpURLConnection
-        c.requestMethod = "POST"
-        c.doOutput = true
-        c.connectTimeout = 25000
-        c.readTimeout = 25000
-        c.setRequestProperty("User-Agent", ua)
-        c.setRequestProperty("Accept-Language", "uk,ru;q=0.8")
-        c.setRequestProperty("X-CSRF-Token", t)
-        c.setRequestProperty("X-Requested-With", "XMLHttpRequest")
-        c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
-        c.setRequestProperty("Referer", "$base/ua/shutdowns")
-        c.setRequestProperty("Origin", base)
-        c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-        return c.inputStream.bufferedReader().readText()
-    }
-
-    private fun post(method: String, fieldsJson: String): String {
-        val arr = JSONArray(fieldsJson)
-        val sb = StringBuilder("method=").append(e(method))
-        for (i in 0 until arr.length()) {
-            val p = arr.getJSONArray(i)
-            sb.append("&data[$i][name]=").append(e(p.getString(0)))
-            sb.append("&data[$i][value]=").append(e(p.getString(1)))
+        @JavascriptInterface
+        fun askNotify() {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) runOnUiThread { requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1) }
         }
-        for (attempt in 0..1) {
-            val t = token ?: fetchToken().also { token = it }
-            try {
-                val r = doPost(sb.toString(), t)
-                if (!r.trimStart().startsWith("<")) return r
-            } catch (ex: IOException) {
-                if (attempt == 1) throw ex
-            }
-            token = null
-        }
-        throw RuntimeException("Сайт вернул не данные, а страницу (возможно, защита от ботов).")
     }
 }
